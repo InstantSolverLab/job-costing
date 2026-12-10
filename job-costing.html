@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<!--
+  Job Costing — budgets, costs, change orders, billing and WIP for contractors, in your browser. Works offline. Nothing is uploaded.
+
+  MIT License
+  Copyright (c) 2026 Instant Solver Lab
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+  to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions
+  of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+  THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+  TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">
+<title>Job Costing — for contractors, offline</title>
+<meta name="description" content="Job costing for contractors: budget by cost code, log materials, labour and subs, track change orders and progress billing, and see profit, percent complete and WIP. Free, private, works offline.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c2410c'/%3E%3Cpath d='M7 24h18M9 24V14l7-5 7 5v10M14 24v-6h4v6' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>:root{--bg:#f5f6f8;--ink:#1d2330;--muted:#667085;--line:#e3e6eb;--line2:#eef0f3;--accent:#c2410c;--accent-soft:#fff4ec;--red:#c92a2a;--radius:10px;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);font-size:14px;line-height:1.45;color:var(--ink);background:var(--bg)}
+h1{font-size:22px;margin:0} h2{font-size:16px;margin:0 0 10px}
+.muted{color:var(--muted)} .small{font-size:12px} .nowrap{white-space:nowrap} .r{text-align:right} .grow{flex:1}
+[hidden]{display:none!important}
+kbd{font-family:inherit;font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#fff}
+
+.top{display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;min-height:58px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;flex:none}
+.brand-mark{width:34px;height:34px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.brand-mark svg{width:26px;height:26px}
+.brand-txt{display:flex;flex-direction:column;line-height:1.2}.brand-txt span{font-size:11px;color:var(--muted)}
+#nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;align-self:stretch}
+#nav a{display:flex;align-items:center;padding:0 12px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+#nav a:hover{color:var(--ink)}
+#nav a.on{color:var(--accent);border-bottom-color:var(--accent)}
+#hdr-timer{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--accent-soft);border:1px solid #fed7aa;border-radius:20px;padding:4px 4px 4px 12px;cursor:pointer;max-width:330px;flex:none}
+#hdr-desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;font-size:13px}
+#hdr-time{font-variant-numeric:tabular-nums}
+#hdr-stop{border:0;background:var(--red);color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:11px}
+.pulse{width:8px;height:8px;border-radius:50%;background:#e03131;animation:pulse 1.4s infinite;flex:none}
+@keyframes pulse{50%{opacity:.25}}
+main{max-width:1100px;margin:0 auto;padding:22px 20px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px;min-width:0}
+.page-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--line2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#9a3412}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn.danger-text{color:var(--red)}
+.link{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font:inherit}
+.link:hover{text-decoration:underline}
+.ib{font:inherit;border:0;background:none;color:var(--muted);cursor:pointer;padding:4px 7px;border-radius:6px;font-size:12.5px}
+.ib:hover{background:var(--line2);color:var(--ink)}
+
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line)}
+.tbl th.r{text-align:right}
+.tbl td{padding:8px;border-bottom:1px solid var(--line2);font-variant-numeric:tabular-nums}
+.tbl tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+
+/* forms */
+.fl{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:13px;margin-bottom:12px}
+.fl input,.fl select,.fl textarea{font:inherit;font-weight:400;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;width:100%}
+.fl input:disabled{background:var(--line2);color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.grid3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:0 12px}
+.check{display:flex;gap:8px;align-items:center;cursor:pointer;margin-bottom:8px}
+.check input{accent-color:var(--accent)}
+.colors{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}
+.cl input{position:absolute;opacity:0}
+.cl span{display:block;width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.cl input:checked+span{box-shadow:0 0 0 2px var(--ink)}
+.err{color:var(--red);min-height:18px;font-size:13px}
+
+#modal{position:fixed;inset:0;background:rgba(16,24,40,.38);display:none;align-items:flex-start;justify-content:center;z-index:60;padding:8vh 14px 14px;overflow:auto}
+#modal.show{display:flex}
+.dlg{background:#fff;border-radius:12px;padding:18px;max-width:520px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.dlg h2{font-size:17px;margin-bottom:14px}
+.dlg-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;align-items:center}
+.foot{text-align:center;color:var(--muted);font-size:12px;padding:6px 20px 30px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#1d2330;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:.2s;max-width:min(560px,92vw);z-index:70;font-size:13.5px}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#print-root{display:none}
+
+/* app */
+.nb{background:var(--red);color:#fff;border-radius:10px;font-size:11px;padding:0 6px;margin-left:6px;line-height:17px}
+.hero{padding:34px;text-align:center;max-width:720px;margin:30px auto}.hero h1{font-size:26px;margin-bottom:10px}.hero p{max-width:560px;margin:0 auto 20px}.hero .actions{justify-content:center}
+.sum-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px}
+.sum{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow)}
+.sum-v{font-size:26px;font-weight:700}.sum-l{font-size:12.5px;color:var(--muted)}
+.sum.red{border-color:#ffc9c9;background:#fff5f5}.sum.red .sum-v{color:var(--red)}
+.sum.amber{border-color:#ffe066;background:#fffbeb}.sum.amber .sum-v{color:#b45309}
+.cols{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;align-items:start}
+.trow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2)}.trow:last-child{border-bottom:0}
+.lrow{display:flex;align-items:center;gap:10px;padding:9px 6px;border-radius:8px;color:inherit;text-decoration:none}.lrow:hover{background:var(--line2)}
+.tmain{flex:1;min-width:0}.ttl{font-weight:600;overflow-wrap:anywhere}.tmeta{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:2px}
+.tmeta a{color:var(--accent);text-decoration:none}
+.tnote{font-size:12.5px;color:#5c6370;background:#f8f9fb;border-left:3px solid var(--line);padding:4px 8px;margin-top:6px;border-radius:0 6px 6px 0}
+.pct{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.pbar{display:block;height:6px;background:var(--line2);border-radius:4px;overflow:hidden;margin-top:6px;min-width:60px}.pbar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.mini{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mini .pbar{width:90px;margin:0}
+.tick{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #c5cbd4;background:#fff;cursor:pointer;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;padding:0}
+.tick:hover{border-color:var(--accent)}.tick.on{background:#2f9e44;border-color:#2f9e44}
+.due{font-size:12px;white-space:nowrap;border-radius:6px;padding:1px 7px;background:var(--line2);color:#475467}
+.due.overdue{background:#fff0f0;color:var(--red);font-weight:600}.due.soon{background:#fff8e1;color:#a15c00;font-weight:600}.due.done{background:#ebfbee;color:#2b8a3e}.due.ok{background:#ebfbee;color:#2b8a3e}
+.own{font-size:11.5px;font-weight:600;border-radius:5px;padding:0 6px;background:#f1f3f5;color:#495057}
+.own-hr{background:#f3f0ff;color:#6741d9}.own-manager{background:#e7f5ff;color:#1971c2}.own-employee{background:#fff4e6;color:#d9480f}.own-it{background:#e6fcf5;color:#0c8599}.own-payroll{background:#f4fce3;color:#5c940d}.own-safety{background:#fff5f5;color:#c92a2a}
+.sig-need{color:#a15c00;font-size:12px}.signed{color:#2b8a3e;font-size:12px}
+.cicon{width:24px;text-align:center}
+.av{flex:none;width:34px;height:34px;border-radius:50%;background:hsl(var(--h) 55% 92%);color:hsl(var(--h) 45% 32%);display:grid;place-items:center;font-weight:700;font-size:13px}
+.filterbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.filterbar input[type=search]{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:260px;flex:1;max-width:420px;background:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{font:inherit;border:1px solid var(--line);background:#fff;padding:5px 12px;border-radius:20px;cursor:pointer;font-size:13px}.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.card.flush{padding:0;overflow:hidden}.card.flush .tbl th:first-child,.card.flush .tbl td:first-child{padding-left:16px}.pad{padding:16px;margin:0}
+.tbl tr[data-href]{cursor:pointer}.tbl tr[data-href]:hover{background:#fafbff}
+.pname{display:flex;align-items:center;gap:10px}
+.empty{text-align:center;padding:30px}
+.back{display:inline-block;color:var(--accent);text-decoration:none;margin-bottom:10px;font-weight:600}
+.phead{display:flex;gap:16px;align-items:flex-start}.phead .av{width:56px;height:56px;font-size:20px}
+.facts{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:13px}.facts b{color:var(--muted);font-weight:600;margin-right:4px}
+.pnotes{margin:8px 0 0;font-size:13px;white-space:pre-wrap}
+.vcol{flex-direction:column;align-items:stretch}
+.tag{font-size:11px;background:var(--line2);color:var(--muted);border-radius:5px;padding:2px 7px;vertical-align:middle;font-weight:600}
+.page-head h2{margin:8px 0 0}
+.list{padding:0;overflow:hidden}.list.closed{opacity:.7}
+.lhead{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-bottom:1px solid var(--line);background:#fafbfc}
+.lhead h3{margin:0 0 2px;font-size:15px}.lhead .pbar{max-width:320px}
+.kind{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);font-weight:700}
+.task{display:flex;gap:12px;align-items:flex-start;padding:10px 16px;border-bottom:1px solid var(--line2)}.task:last-child{border-bottom:0}
+.task .tick{margin-top:1px}.task .tmain{cursor:pointer}
+.task.done .ttl{color:var(--muted);text-decoration:line-through;text-decoration-color:#adb5bd}
+.task.overdue{background:#fffafa}
+.task .more{flex:none;opacity:.6}.task:hover .more{opacity:1}
+.dlg.wide{max-width:640px}
+.sig{border:1px dashed #b8c0cc;border-radius:10px;padding:8px;background:#fcfcfd}
+#sigpad{width:100%;height:auto;aspect-ratio:56/15;background:#fff;border-radius:6px;touch-action:none;cursor:crosshair;border-bottom:1px solid #ced4da}
+.sigbar{display:flex;gap:8px;margin:6px 0 2px}.sigbar input{flex:1;font:inherit;border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+.sigview{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.sigview img{max-height:56px;max-width:220px}
+#sigbox{margin-bottom:12px}
+.files{display:flex;flex-direction:column;gap:6px;align-items:flex-start;margin:4px 0 10px}
+.file{display:flex;gap:10px;align-items:center}
+.btn.sm{padding:5px 10px;font-size:13px}
+.quick{margin:-6px 0 12px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:14px 0}
+.tcard{color:inherit;text-decoration:none;margin:0}.tcard:hover{border-color:var(--accent)}.tcard h3{margin:4px 0 6px;font-size:15px}
+.disclaimer{max-width:760px}
+.ted{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.ted-h,.ted-r{display:grid;grid-template-columns:56px minmax(0,1fr) 110px 150px 40px 34px;gap:8px;align-items:start}
+.ted-h{font-size:12px;color:var(--muted);font-weight:600;padding:0 0 2px}
+.ted-r{padding:8px 0;border-top:1px solid var(--line2)}
+.ted-r input:not([type=checkbox]),.ted-r select{font:inherit;border:1px solid var(--line);border-radius:7px;padding:6px 8px;width:100%;background:#fff}
+.ted-r .tnotes{margin-top:4px;font-size:12.5px;color:#5c6370;border-style:dashed}
+.ted-r input[type=checkbox]{width:18px;height:18px;margin-top:8px;accent-color:var(--accent)}
+.mv{display:flex}.mv .ib{padding:4px 5px}
+.dd{display:flex;flex-direction:column;gap:2px}
+@media (max-width:780px){
+  .top{flex-wrap:wrap;gap:0 10px;padding:6px 12px 0}
+  .brand-txt span{display:none}
+  #nav{order:3;width:100%;min-height:42px}
+  main{padding:14px 12px 30px}
+  .sum-row{grid-template-columns:1fr 1fr}
+  .cols{grid-template-columns:1fr}
+  .hide-s{display:none}
+  .grid3{grid-template-columns:1fr 1fr}.grid3 .fl:first-child{grid-column:1/-1}
+  .phead{flex-wrap:wrap}.phead .actions{flex-direction:row;width:100%}
+  .lhead{flex-direction:column}
+  .ted-h{display:none}
+  .ted-r{grid-template-columns:1fr 1fr;grid-template-areas:"t t" "o d" "m s"}
+  .ted-r>div:first-of-type{grid-column:1/-1}
+  .filterbar input[type=search]{min-width:0}
+  .trow{flex-wrap:wrap}.trow .due{margin-left:34px}
+  .hero{padding:22px;margin:10px auto}
+}
+
+/* job costing */
+main{max-width:1240px}
+.scroll{overflow-x:auto}
+.r{text-align:right}.c{text-align:center}.b{font-weight:700}.nowrap{white-space:nowrap}
+.pos{color:#2b8a3e}.neg{color:var(--red)}
+.sum-v.pos{color:#2b8a3e}.sum-v.neg{color:var(--red)}
+.st{font-size:11.5px;font-weight:600;border-radius:5px;padding:1px 7px;white-space:nowrap;vertical-align:middle}
+.st-bid{background:#f3f0ff;color:#6741d9}.st-active{background:#fff4e6;color:#c2410c}.st-done{background:#e6fcf5;color:#087f5b}.st-closed{background:#f1f3f5;color:#495057}
+.co-pending{background:#fff8e1;color:#a15c00}.co-approved{background:#ebfbee;color:#2b8a3e}.co-rejected{background:#f1f3f5;color:#868e96;text-decoration:line-through}
+.ubar{display:inline-block;width:80px;height:5px;background:var(--line2);border-radius:3px;overflow:hidden;vertical-align:middle}.ubar i{display:block;height:100%;background:#2f9e44}.ubar.near i{background:#f59f00}.ubar.over i{background:var(--red)}
+.cpl{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.ring{width:22px;height:22px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line2) 0);-webkit-mask:radial-gradient(circle,transparent 6px,#000 7px);mask:radial-gradient(circle,transparent 6px,#000 7px)}
+.jhead{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px}.jhead h1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+.tabs a{padding:9px 14px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}.tabs a.on{color:var(--accent);border-bottom-color:var(--accent)}.tabs a:hover{color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px}.kpis.three{grid-template-columns:repeat(3,1fr)}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);min-width:0}
+.kl{font-size:12px;color:var(--muted);font-weight:600}.kv{font-size:20px;font-weight:700;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ks{font-size:11.5px;color:var(--muted)}
+.ks .ubar{width:100%;display:block;margin-top:5px}
+.cols{grid-template-columns:1.4fr 1fr}
+.legend{display:flex;gap:14px;margin:-4px 0 10px;color:var(--muted)}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.lg-b{background:#e9ecef;border:1px solid #ced4da}.lg-a{background:var(--accent)}.lg-e{background:#fdba74}
+.bl{margin-bottom:10px}.bl-t{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:3px}.bl-t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bl-t span:last-child{font-size:12px;white-space:nowrap}
+.bl-bars{position:relative;height:16px}.bb{position:absolute;top:0;left:0;height:16px;background:#e9ecef;border:1px solid #ced4da;border-radius:3px}
+.ba{position:absolute;top:4px;left:0;right:0;height:8px;display:flex}.ba i{display:block;height:100%;background:var(--accent)}.ba i.e{background:#fdba74}
+.warn{background:#fff4e5;border:1px solid #ffd8a8;color:#8a4b00;border-radius:8px;padding:9px 12px;margin-bottom:10px}.warn a{color:inherit;font-weight:600}
+.row{display:flex;gap:8px;align-items:flex-end}
+.pre{white-space:pre-wrap}
+.tbl.budget{min-width:1080px}.tbl.budget td{padding:4px 6px;vertical-align:top}.tbl.budget td.r{padding-top:9px}
+.in{font:inherit;border:1px solid transparent;background:transparent;border-radius:6px;padding:5px 7px;width:100%}.in:hover{border-color:var(--line)}.in:focus{border-color:var(--accent);background:#fff;outline:2px solid #fed7aa}
+.in.code{width:56px}.in.desc{min-width:190px}.in.num{text-align:right;min-width:92px;font-variant-numeric:tabular-nums}
+.tbl td,.tbl th{font-variant-numeric:tabular-nums}
+.tbl.costs tr,.tbl tr[data-co],.tbl tr[data-bill],.tbl tr[data-worker]{cursor:pointer}.tbl tr[data-cost]:hover,.tbl tr[data-co]:hover,.tbl tr[data-bill]:hover,.tbl tr[data-worker]:hover{background:#fffaf5}
+.tbl.wip{min-width:1100px;font-size:13px}
+.filterbar select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:#fff;max-width:220px}
+.seg2{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.seg2 label{flex:1;cursor:pointer}.seg2 input{position:absolute;opacity:0}.seg2 span{display:block;text-align:center;padding:8px;font-weight:600;color:var(--muted)}.seg2 input:checked+span{background:var(--accent);color:#fff}
+.calc{background:#f8f9fb;border-radius:8px;padding:8px 12px;margin:-2px 0 12px;min-height:0}.calc:empty{display:none}
+.explain{line-height:1.6;padding-left:18px;margin:0}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:780px){.card{overflow-x:auto}.cols{grid-template-columns:1fr}.kpis,.kpis.three{grid-template-columns:1fr 1fr}.jhead .actions{width:100%}.filterbar select{max-width:none;flex:1}}
+@media print{
+  body{background:#fff}
+  .top,main,.foot,#modal,#toast{display:none!important}
+  #print-root{display:block;font-size:11px;color:#000}
+  .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+  .ph h1{font-size:18px;margin:0}.pco{font-size:12px;font-weight:700;color:#444}.pc{color:#555;font-size:10.5px}
+  .ps h2{font-size:13px;margin:14px 0 6px}
+  .pt,.ps .tbl{width:100%;border-collapse:collapse}.pt th,.pt td,.ps .tbl th,.ps .tbl td{border:1px solid #bbb;padding:4px 6px;text-align:left}.pt th,.ps .tbl th{background:#f1f3f5}
+  .pt .r,.ps .tbl .r{text-align:right}.pt tfoot td,.ps .tbl tfoot td{font-weight:700}.pt tr{page-break-inside:avoid}
+  .ps .kpis{grid-template-columns:repeat(3,1fr);gap:6px}.ps .kpi{box-shadow:none;padding:6px 8px;border-color:#bbb}.ps .kv{font-size:15px}
+  .ps .tbl.wip{min-width:0;font-size:9.5px}.ps .ubar{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/jobs"><span class="brand-mark"><svg viewBox="0 0 32 32"><path d="M7 24h18M9 24V14l7-5 7 5v10M14 24v-6h4v6" fill="none" stroke="#fff" stroke-width="2.3" stroke-linejoin="round"/></svg></span><span class="brand-txt"><b>Job Costing</b><span>Private. Works offline.</span></span></a>
+  <nav id="nav"><a href="#/jobs" data-v="jobs">Jobs</a><a href="#/wip" data-v="wip">WIP report</a><a href="#/workers" data-v="workers">Workers</a><a href="#/settings" data-v="settings">Settings</a></nav>
+</header>
+<main id="main"></main>
+<footer class="foot">Job Costing keeps everything in this browser on this device. Nothing is uploaded. Free and open source (MIT). Shortcut: <kbd>C</kbd> add a cost.</footer>
+<div id="modal"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="print-root"></div>
+<script>'use strict';
+/* ============================================================
+   Job Costing — budgets, costs, change orders, billing and WIP
+   for contractors, offline.
+   ============================================================ */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const CATS = [['lab', 'Labour'], ['mat', 'Materials'], ['sub', 'Subcontractors'], ['eqp', 'Equipment'], ['oth', 'Permits and other']];
+const CATN = Object.fromEntries(CATS);
+const STATUS = { bid: 'Bidding', active: 'In progress', done: 'Finished', closed: 'Closed' };
+const r2 = n => Math.round((+n || 0) * 100) / 100;
+const sum = (a, f = x => x) => r2(a.reduce((s, x) => s + (+f(x) || 0), 0));
+
+/* ---------------- dates and numbers ---------------- */
+const p2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const today = () => ymd(new Date());
+const parseYmd = s => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmtDate = s => s ? parseYmd(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+let NF = null;
+function money(n, short) { if (!NF) { try { NF = new Intl.NumberFormat(undefined, { style: 'currency', currency: S.settings.currency || 'CAD' }); } catch (e) { NF = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); } } const v = +n || 0; if (short && Math.abs(v) >= 1000) { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: S.settings.currency || 'CAD', notation: 'compact', maximumFractionDigits: 1 }).format(v); } catch (e) { } } return NF.format(v); }
+const pct = (n, d = 0) => (isFinite(n) ? (n * 100).toFixed(d) : '0') + '%';
+function num(v) { if (typeof v === 'number') return v; const s = String(v ?? '').replace(/[^\d.,\-()]/g, ''); if (!s) return 0; let neg = /^\(.*\)$/.test(s) || s.startsWith('-'); let t = s.replace(/[()\-]/g, ''); const lc = t.lastIndexOf(','), ld = t.lastIndexOf('.'); if (lc > ld && (ld >= 0 || /,\d{1,2}$/.test(t))) t = t.replace(/\./g, '').replace(',', '.'); else t = t.replace(/,/g, ''); const n = parseFloat(t); return isNaN(n) ? 0 : (neg ? -n : n); }
+
+/* ---------------- storage ---------------- */
+let S = null;
+const defaultState = () => ({ v: 1, jobs: [], costs: [], cos: [], bills: [], workers: [], settings: { company: '', currency: /US$/.test(navigator.language) ? 'USD' : 'CAD', burden: 20, retain: 10, me: '' } });
+const Store = {
+  db: null, mem: new Map(),
+  async open() { if (!('indexedDB' in window)) return; this.db = await new Promise(r => { const q = indexedDB.open('job-costing', 1); q.onupgradeneeded = () => { q.result.createObjectStore('kv'); q.result.createObjectStore('files'); }; q.onsuccess = () => r(q.result); q.onerror = () => r(null); q.onblocked = () => r(null); }); },
+  req(store, mode, fn) { return new Promise(res => { const t = this.db.transaction(store, mode), r = fn(t.objectStore(store)); t.oncomplete = () => res(r ? r.result : true); t.onerror = () => res(null); t.onabort = () => res(null); }); },
+  async get() { if (!this.db) { try { return JSON.parse(localStorage.getItem('job-costing') || 'null'); } catch (e) { return null; } } return this.req('kv', 'readonly', s => s.get('state')); },
+  async put(v) { if (!this.db) { try { localStorage.setItem('job-costing', JSON.stringify(v)); return true; } catch (e) { return false; } } return !!(await this.req('kv', 'readwrite', s => { s.put(v, 'state'); })); },
+  async putFile(f) { if (!this.db) { this.mem.set(f.id, f); return true; } return !!(await this.req('files', 'readwrite', s => { s.put(f, f.id); })); },
+  async getFile(id) { if (!this.db) return this.mem.get(id); return this.req('files', 'readonly', s => s.get(id)); },
+  async delFile(id) { if (!this.db) return this.mem.delete(id); return this.req('files', 'readwrite', s => { s.delete(id); }); },
+  async allFiles() { if (!this.db) return [...this.mem.values()]; return this.req('files', 'readonly', s => s.getAll()); },
+};
+let saveT = null, bc = null;
+function persistNow() { clearTimeout(saveT); saveT = null; return Store.put(S).then(ok => { if (!ok) toast('Could not save. Your browser storage may be full.', 5000); else if (bc) bc.postMessage('changed'); }); }
+function save() { clearTimeout(saveT); saveT = setTimeout(persistNow, 200); }
+function commit() { save(); render(); }
+function migrate(s) { const d = defaultState(); s = s || d; s.settings = { ...d.settings, ...(s.settings || {}) }; for (const k of ['jobs', 'costs', 'cos', 'bills', 'workers']) if (!Array.isArray(s[k])) s[k] = []; return s; }
+
+/* ---------------- maths ---------------- */
+const job = id => S.jobs.find(j => j.id === id);
+const worker = id => S.workers.find(w => w.id === id);
+const lineOf = (j, id) => j.lines.find(l => l.id === id);
+const lineBudget = l => sum(CATS, ([k]) => l.b[k]);
+const costsOf = jid => S.costs.filter(c => c.jobId === jid);
+const cosOf = jid => S.cos.filter(c => c.jobId === jid);
+const billsOf = jid => S.bills.filter(b => b.jobId === jid);
+const labourAmount = c => r2((+c.hours || 0) * (+c.rate || 0) * (1 + (+c.burden || 0) / 100));
+const costAmount = c => c.type === 'labour' ? labourAmount(c) : r2(c.amount);
+function calc(j) {
+  const costs = costsOf(j.id), cos = cosOf(j.id).filter(c => c.status === 'approved'), bills = billsOf(j.id);
+  const coRev = sum(cos, c => c.amount), coCost = sum(cos, c => c.cost);
+  const contract = r2(+j.contract || 0), revContract = r2(contract + coRev);
+  const origBudget = sum(j.lines, lineBudget), budget = r2(origBudget + coCost);
+  const actual = sum(costs, costAmount);
+  const byLine = new Map(j.lines.map(l => [l.id, { l, budget: lineBudget(l), actual: 0, cats: Object.fromEntries(CATS.map(([k]) => [k, 0])) }]));
+  const noLine = { l: { id: '', code: '—', desc: 'Not assigned to a line', b: {} }, budget: 0, actual: 0, cats: Object.fromEntries(CATS.map(([k]) => [k, 0])) };
+  for (const c of cos) { const x = byLine.get(c.lineId) || noLine; x.budget = r2(x.budget + (+c.cost || 0)); }
+  for (const c of costs) { const x = byLine.get(c.lineId) || noLine; const a = costAmount(c); x.actual = r2(x.actual + a); x.cats[c.cat] = r2((x.cats[c.cat] || 0) + a); }
+  const lines = [...byLine.values()]; if (noLine.actual || noLine.budget) lines.push(noLine);
+  let etc = 0; for (const x of lines) { x.etc = x.l.etc != null && x.l.etc !== '' ? r2(+x.l.etc) : Math.max(0, r2(x.budget - x.actual)); x.projected = r2(x.actual + x.etc); x.variance = r2(x.budget - x.projected); etc += x.etc; }
+  etc = r2(etc);
+  const projectedCost = r2(actual + etc);
+  const byCat = Object.fromEntries(CATS.map(([k]) => [k, { budget: sum(j.lines, l => l.b[k]), actual: sum(costs.filter(c => c.cat === k), costAmount) }]));
+  const complete = j.pctOverride != null && j.pctOverride !== '' ? Math.min(1, Math.max(0, +j.pctOverride / 100)) : (projectedCost > 0 ? Math.min(1, actual / projectedCost) : 0);
+  const earned = r2(revContract * complete);
+  const billed = sum(bills, b => b.amount), retainHeld = sum(bills, b => b.retain), paid = sum(bills, b => b.paid);
+  const overUnder = r2(billed - earned);
+  const profit = r2(revContract - projectedCost), margin = revContract ? profit / revContract : 0;
+  const profitToDate = r2(earned - actual);
+  return { contract, revContract, coRev, coCost, origBudget, budget, actual, etc, projectedCost, complete, earned, billed, retainHeld, paid, owing: r2(billed - retainHeld - paid), overUnder, profit, margin, profitToDate, lines, byCat, pendingCOs: cosOf(j.id).filter(c => c.status === 'pending') };
+}
+
+/* ---------------- UI helpers ---------------- */
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms); }
+function download(name, data, type) { const blob = data instanceof Blob ? data : new Blob([data], { type }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+function csvCell(v) { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+const toCSV = rows => '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+function modal(html, onMount, onCancel, wide) {
+  const m = $('#modal'); m.innerHTML = `<div class="dlg ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div>`; m.classList.add('show');
+  const close = () => { m.classList.remove('show'); m.innerHTML = ''; m.onclick = null; modal.cancel = null; };
+  modal.cancel = () => { close(); onCancel && onCancel(); };
+  m.onclick = e => { if (e.target === m || e.target.closest('[data-close]')) modal.cancel(); };
+  onMount && onMount(m.firstElementChild, close);
+  const f = m.querySelector('[autofocus]') || m.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea'); f && setTimeout(() => f.focus(), 30);
+  return close;
+}
+function confirmBox(text, ok = 'Delete') { return new Promise(res => modal(`<p>${text}</p><div class="dlg-btns"><button class="btn" data-close>Cancel</button><button class="btn danger" id="cf-ok">${esc(ok)}</button></div>`, (d, close) => { $('#cf-ok', d).onclick = () => { close(); res(true); }; }, () => res(false))); }
+const signCls = n => n < -0.005 ? 'neg' : n > 0.005 ? 'pos' : '';
+const fileBase = s => String(s || 'Job').replace(/[^\p{L}\p{N} _.-]+/gu, '').trim().slice(0, 60) || 'Job';
+const statusChip = s => `<span class="st st-${s}">${STATUS[s] || s}</span>`;
+function usedBar(actual, budget) { const r = budget > 0 ? actual / budget : actual > 0 ? 2 : 0; return `<span class="ubar ${r > 1 ? 'over' : r > 0.9 ? 'near' : ''}"><i style="width:${Math.min(100, r * 100)}%"></i></span>`; }
+
+/* ---------------- routing ---------------- */
+const VIEWS = { jobs: viewJobs, job: viewJob, wip: viewWip, workers: viewWorkers, settings: viewSettings };
+const UI = { tab: 'summary', show: 'open', costCat: '', costLine: '', costQ: '' };
+function route() { const h = location.hash.replace(/^#\/?/, '').split('/'); return { v: VIEWS[h[0]] ? h[0] : 'jobs', id: h[1] || '', tab: h[2] || '' }; }
+function go(v, id, tab) { location.hash = '#/' + v + (id ? '/' + id : '') + (tab ? '/' + tab : ''); }
+function render() {
+  if (!S) return; const r = route();
+  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === (r.v === 'job' ? 'jobs' : r.v)));
+  const main = $('#main'), same = render.last === location.hash, y = window.scrollY;
+  main.innerHTML = VIEWS[r.v](r.id, r.tab); render.last = location.hash; if (same) window.scrollTo(0, y);
+}
+
+/* ---------------- jobs list ---------------- */
+function viewJobs() {
+  if (!S.jobs.length) return `<div class="hero card"><h1>Know if each job is making money while it's still running</h1><p class="muted">Set a budget by cost code, log materials, labour and subcontractor costs as they happen, track change orders and billing, and see your profit, percent complete and over or under billing on every job. Everything stays in this browser.</p><div class="actions"><button class="btn primary" onclick="jobModal()">Start a job</button><button class="btn" onclick="loadSample()">Try it with sample jobs</button></div></div>`;
+  const js = S.jobs.filter(j => UI.show === 'all' || (UI.show === 'open' ? !['closed'].includes(j.status) : j.status === 'closed')).sort((a, b) => (b.start || '').localeCompare(a.start || ''));
+  const act = S.jobs.filter(j => j.status === 'active').map(j => calc(j));
+  const T = k => sum(act, x => x[k]);
+  return `<div class="page-head"><h1>Jobs</h1><div class="actions"><button class="btn" onclick="costModal()">+ Add a cost</button><button class="btn primary" onclick="jobModal()">Start a job</button></div></div>
+  <div class="sum-row"><div class="sum"><div class="sum-v">${money(T('revContract'), 1)}</div><div class="sum-l">Contract value, jobs in progress</div></div><div class="sum"><div class="sum-v">${money(T('actual'), 1)}</div><div class="sum-l">Cost to date</div></div><div class="sum"><div class="sum-v ${signCls(T('profit'))}">${money(T('profit'), 1)}</div><div class="sum-l">Projected profit${T('revContract') ? ' · ' + pct(T('profit') / T('revContract'), 1) : ''}</div></div><div class="sum"><div class="sum-v ${signCls(-T('overUnder'))}">${money(Math.abs(T('overUnder')), 1)}</div><div class="sum-l">Net ${T('overUnder') >= 0 ? 'over' : 'under'}-billed</div></div></div>
+  <div class="filterbar"><div class="seg">${[['open', 'Open'], ['closed', 'Closed'], ['all', 'All']].map(([k, n]) => `<button data-show="${k}" class="${UI.show === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+  <div class="card flush scroll"><table class="tbl"><thead><tr><th>Job</th><th>Status</th><th class="r">Contract</th><th class="r">Cost to date</th><th>Complete</th><th class="r">Projected profit</th><th class="r">Over / under billed</th></tr></thead><tbody>
+  ${js.map(j => { const c = calc(j); return `<tr data-href="#/job/${j.id}"><td><b>${esc(j.name)}</b><div class="muted small">${esc([j.number, j.client].filter(Boolean).join(' · '))}</div></td><td>${statusChip(j.status)}</td><td class="r">${money(c.revContract)}${c.coRev ? `<div class="muted small">incl. ${money(c.coRev)} changes</div>` : ''}</td><td class="r">${money(c.actual)}<div>${usedBar(c.actual, c.budget)}</div></td><td><div class="cpl"><span class="ring" style="--p:${c.complete * 100}"></span>${pct(c.complete)}</div></td><td class="r ${signCls(c.profit)}">${money(c.profit)}<div class="small">${pct(c.margin, 1)}</div></td><td class="r ${signCls(-c.overUnder)}">${j.status === 'bid' ? '<span class="muted">—</span>' : `${money(Math.abs(c.overUnder))}<div class="small">${c.overUnder > 0.005 ? 'over' : c.overUnder < -0.005 ? 'under' : 'even'}</div>`}</td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">No jobs here.</td></tr>'}</tbody></table></div>`;
+}
+const STARTER = [['01', 'General conditions and permits', { oth: 1 }], ['02', 'Demolition and disposal', { lab: 0.6, eqp: 0.4 }], ['03', 'Framing', { lab: 0.55, mat: 0.45 }], ['04', 'Plumbing', { sub: 1 }], ['05', 'Electrical', { sub: 1 }], ['06', 'HVAC', { sub: 1 }], ['07', 'Insulation and drywall', { lab: 0.5, mat: 0.5 }], ['08', 'Flooring', { lab: 0.4, mat: 0.6 }], ['09', 'Cabinets and finish carpentry', { lab: 0.35, mat: 0.65 }], ['10', 'Painting', { lab: 0.75, mat: 0.25 }], ['11', 'Cleanup', { lab: 1 }]];
+const blankB = () => Object.fromEntries(CATS.map(([k]) => [k, 0]));
+function jobModal(id) {
+  const j = id ? job(id) : { name: '', number: '', client: '', address: '', status: 'active', start: today(), end: '', contract: '', retain: S.settings.retain, notes: '' };
+  const n = S.jobs.length + 1;
+  modal(`<h2>${id ? 'Job details' : 'Start a job'}</h2><form id="jf">
+    <div class="grid2"><label class="fl">Job name<input name="name" required value="${esc(j.name)}" placeholder="Kitchen renovation, 14 Elm St"></label><label class="fl">Job number<input name="number" value="${esc(j.number || (id ? '' : 'J-' + String(1000 + n)))}"></label></div>
+    <div class="grid2"><label class="fl">Client<input name="client" value="${esc(j.client)}" list="dl-cl"></label><label class="fl">Site address<input name="address" value="${esc(j.address)}"></label></div>
+    <datalist id="dl-cl">${[...new Set(S.jobs.map(x => x.client).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    <div class="grid3"><label class="fl">Contract amount <span class="muted small">(before tax)</span><input name="contract" inputmode="decimal" value="${j.contract === '' ? '' : r2(j.contract)}" placeholder="0.00"></label><label class="fl">Status<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${j.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label class="fl">Holdback / retainage %<input name="retain" inputmode="decimal" value="${esc(j.retain)}"></label></div>
+    <div class="grid2"><label class="fl">Start<input type="date" name="start" value="${esc(j.start)}"></label><label class="fl">Finish<input type="date" name="end" value="${esc(j.end)}"></label></div>
+    ${id ? '' : `<label class="fl">Budget lines<select name="lines"><option value="starter">Start with common renovation cost codes</option><option value="blank">Start empty</option>${S.jobs.length ? `<optgroup label="Copy the lines from">${S.jobs.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</optgroup>` : ''}</select></label>`}
+    <label class="fl">Notes<textarea name="notes" rows="2">${esc(j.notes)}</textarea></label>
+    <div class="dlg-btns">${id ? '<button type="button" class="btn danger-text" id="j-del">Delete job</button><span class="grow"></span>' : ''}<button type="button" class="btn" data-close>Cancel</button><button class="btn primary">${id ? 'Save' : 'Start job'}</button></div></form>`, (d, close) => {
+    if (id) $('#j-del', d).onclick = async () => { close(); delJob(id); };
+    $('#jf', d).onsubmit = e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const obj = id ? j : { id: uid(), lines: [], created: Date.now() };
+      const ln = f.lines; delete f.lines; Object.assign(obj, f, { name: f.name.trim(), contract: r2(num(f.contract)), retain: num(f.retain) });
+      if (!id) { if (ln === 'starter') obj.lines = STARTER.map(([code, desc]) => ({ id: uid(), code, desc, b: blankB() })); else if (ln !== 'blank' && job(ln)) obj.lines = job(ln).lines.map(l => ({ id: uid(), code: l.code, desc: l.desc, b: { ...l.b } })); S.jobs.push(obj); }
+      close(); commit(); if (!id) go('job', obj.id, obj.lines.length ? 'budget' : 'summary'); };
+  });
+}
+async function delJob(id) { const j = job(id); if (!(await confirmBox(`Delete “${esc(j.name)}” with all its costs, change orders, billing and receipts? Setting it to Closed keeps the records instead.`))) return;
+  costsOf(id).forEach(c => c.fileId && Store.delFile(c.fileId)); S.costs = S.costs.filter(c => c.jobId !== id); S.cos = S.cos.filter(c => c.jobId !== id); S.bills = S.bills.filter(b => b.jobId !== id); S.jobs = S.jobs.filter(x => x !== j); commit(); go('jobs'); }
+
+/* ---------------- job page ---------------- */
+const TABS = [['summary', 'Summary'], ['budget', 'Budget'], ['costs', 'Costs'], ['changes', 'Change orders'], ['billing', 'Billing']];
+function viewJob(id, tab) {
+  const j = job(id); if (!j) return `<div class="card"><p>Job not found. <a href="#/jobs">Back to jobs</a></p></div>`;
+  tab = TABS.some(t => t[0] === tab) ? tab : 'summary'; const c = calc(j);
+  return `<a class="back" href="#/jobs">← Jobs</a>
+  <div class="jhead"><div class="grow"><h1>${esc(j.name)} ${statusChip(j.status)}</h1><div class="muted">${esc([j.number, j.client, j.address].filter(Boolean).join(' · '))}</div></div>
+  <div class="actions"><button class="btn" onclick="jobModal('${id}')">Edit job</button><button class="btn" onclick="printJob('${id}')">Print report</button><button class="btn primary" onclick="costModal(null,'${id}')">+ Add a cost</button></div></div>
+  <nav class="tabs">${TABS.map(([k, n]) => `<a href="#/job/${id}/${k}" class="${tab === k ? 'on' : ''}">${n}${k === 'changes' && c.pendingCOs.length ? ` <span class="nb">${c.pendingCOs.length}</span>` : ''}</a>`).join('')}</nav>
+  ${({ summary: tabSummary, budget: tabBudget, costs: tabCosts, changes: tabChanges, billing: tabBilling })[tab](j, c)}`;
+}
+function kpis(c) {
+  return `<div class="kpis">
+    <div class="kpi"><div class="kl">Contract${c.coRev ? ' with changes' : ''}</div><div class="kv">${money(c.revContract)}</div>${c.coRev ? `<div class="ks">Original ${money(c.contract)}</div>` : ''}</div>
+    <div class="kpi"><div class="kl">Cost to date</div><div class="kv">${money(c.actual)}</div><div class="ks">of ${money(c.budget)} budget ${usedBar(c.actual, c.budget)}</div></div>
+    <div class="kpi"><div class="kl">Percent complete</div><div class="kv">${pct(c.complete)}</div><div class="ks">${c.etc ? `${money(c.etc)} left to spend` : 'No cost left to spend'}</div></div>
+    <div class="kpi"><div class="kl">Projected profit</div><div class="kv ${signCls(c.profit)}">${money(c.profit)}</div><div class="ks">${pct(c.margin, 1)} margin · final cost ${money(c.projectedCost)}</div></div>
+    <div class="kpi"><div class="kl">Billed</div><div class="kv">${money(c.billed)}</div><div class="ks">${c.owing > 0.005 ? `${money(c.owing)} owing · ` : ''}${c.retainHeld ? `${money(c.retainHeld)} held back` : 'Nothing held back'}</div></div>
+    <div class="kpi"><div class="kl">${c.overUnder >= 0 ? 'Over-billed' : 'Under-billed'}</div><div class="kv ${signCls(-c.overUnder)}">${money(Math.abs(c.overUnder))}</div><div class="ks">Earned ${money(c.earned)}</div></div></div>`;
+}
+function tabSummary(j, c) {
+  const max = Math.max(1, ...c.lines.map(x => Math.max(x.budget, x.projected)));
+  const warn = [];
+  if (!j.lines.length) warn.push(`This job has no budget yet. <a href="#/job/${j.id}/budget">Set up the budget</a> so cost and profit can be tracked.`);
+  if (c.budget && c.revContract && c.budget > c.revContract) warn.push(`The budget (${money(c.budget)}) is more than the contract (${money(c.revContract)}).`);
+  const overLines = c.lines.filter(x => x.budget > 0 && x.actual > x.budget); if (overLines.length) warn.push(`${overLines.length} line${overLines.length > 1 ? 's are' : ' is'} over budget: ${overLines.map(x => esc(x.l.desc)).join(', ')}.`);
+  if (c.pendingCOs.length) warn.push(`${c.pendingCOs.length} change order${c.pendingCOs.length > 1 ? 's are' : ' is'} waiting for approval (${money(sum(c.pendingCOs, x => x.amount))}). <a href="#/job/${j.id}/changes">Review</a>`);
+  return `${warn.map(w => `<div class="warn">${w}</div>`).join('')}${kpis(c)}
+  <div class="cols"><div class="card"><h2>Budget against cost, by line</h2><div class="legend small"><span><i class="lg-b"></i>Budget</span><span><i class="lg-a"></i>Spent</span><span><i class="lg-e"></i>Still to spend</span></div>
+    ${c.lines.length ? c.lines.map(x => `<div class="bl"><div class="bl-t"><span>${esc(x.l.code ? x.l.code + ' ' : '')}${esc(x.l.desc)}</span><span class="${signCls(x.variance)}">${x.variance < -0.005 ? money(-x.variance) + ' over' : x.variance > 0.005 ? money(x.variance) + ' under' : x.budget ? 'On budget' : ''}</span></div><div class="bl-bars"><div class="bb" style="width:${x.budget / max * 100}%"></div><div class="ba"><i style="width:${x.actual / max * 100}%"></i><i class="e" style="width:${x.etc / max * 100}%"></i></div></div></div>`).join('') : '<p class="muted">No budget lines.</p>'}</div>
+  <div class="card"><h2>By category</h2><table class="tbl"><thead><tr><th></th><th class="r">Budget</th><th class="r">Spent</th><th class="r">Left</th></tr></thead><tbody>${CATS.map(([k, n]) => { const x = c.byCat[k]; return `<tr><td>${n}</td><td class="r">${money(x.budget)}</td><td class="r">${money(x.actual)}</td><td class="r ${signCls(x.budget - x.actual)}">${money(x.budget - x.actual)}</td></tr>`; }).join('')}</tbody><tfoot><tr><td>Total</td><td class="r">${money(c.origBudget)}</td><td class="r">${money(c.actual)}</td><td class="r">${money(c.origBudget - c.actual)}</td></tr></tfoot></table>
+    ${c.coCost ? `<p class="muted small">Plus ${money(c.coCost)} of budget from approved change orders.</p>` : ''}
+    <h2 style="margin-top:18px">Percent complete</h2><p class="muted small">Worked out from cost: cost to date divided by the projected final cost. If that doesn't match the work on site, set it yourself.</p>
+    <div class="row"><label class="fl" style="flex:1;margin:0">Set percent complete<input id="pct-over" inputmode="decimal" placeholder="Auto (${pct(c.lines.length ? Math.min(1, c.projectedCost ? c.actual / c.projectedCost : 0) : 0)})" value="${j.pctOverride ?? ''}"></label>${j.pctOverride != null && j.pctOverride !== '' ? '<button class="btn" id="pct-auto">Use auto</button>' : ''}</div>
+    ${j.notes ? `<h2 style="margin-top:18px">Notes</h2><p class="pre">${esc(j.notes)}</p>` : ''}</div></div>`;
+}
+function tabBudget(j, c) {
+  const tot = k => sum(j.lines, l => l.b[k]);
+  return `<div class="card flush scroll"><table class="tbl budget"><thead><tr><th>Code</th><th>Description</th>${CATS.map(([k, n]) => `<th class="r">${n}</th>`).join('')}<th class="r">Line budget</th><th class="r">Spent</th><th class="r" title="Estimate of the cost still to come on this line">Still to spend</th><th></th></tr></thead><tbody>
+  ${j.lines.map((l, i) => { const x = c.lines.find(y => y.l.id === l.id); return `<tr data-line="${l.id}"><td><input class="in code" data-f="code" value="${esc(l.code)}"></td><td><input class="in desc" data-f="desc" value="${esc(l.desc)}"></td>${CATS.map(([k]) => `<td><input class="in num" data-f="b.${k}" inputmode="decimal" value="${l.b[k] ? r2(l.b[k]).toFixed(2) : ''}" placeholder="0.00"></td>`).join('')}<td class="r b">${money(lineBudget(l))}${x.budget !== lineBudget(l) ? `<div class="muted small">${money(x.budget)} with changes</div>` : ''}</td><td class="r">${money(x.actual)}<div>${usedBar(x.actual, x.budget)}</div></td><td><input class="in num" data-f="etc" inputmode="decimal" placeholder="${r2(Math.max(0, x.budget - x.actual)).toFixed(2)}" value="${l.etc != null && l.etc !== '' ? r2(l.etc).toFixed(2) : ''}" title="Leave empty to use what's left of the budget"></td><td class="nowrap"><button class="ib" data-lup="${i}" ${i ? '' : 'disabled'} aria-label="Move up">↑</button><button class="ib" data-ldel="${l.id}" aria-label="Delete line">✕</button></td></tr>`; }).join('')}
+  </tbody><tfoot><tr><td></td><td>Total</td>${CATS.map(([k]) => `<td class="r">${money(tot(k))}</td>`).join('')}<td class="r">${money(c.origBudget)}</td><td class="r">${money(c.actual)}</td><td class="r">${money(c.etc)}</td><td></td></tr></tfoot></table></div>
+  <div class="actions"><button class="btn" id="addline">+ Add a line</button><span class="grow"></span><span class="muted bsum">Contract ${money(c.revContract)} − budget ${money(c.budget)} = <b class="${signCls(c.revContract - c.budget)}">${money(c.revContract - c.budget)} planned profit (${pct(c.revContract ? (c.revContract - c.budget) / c.revContract : 0, 1)})</b></span></div>
+  <p class="muted small">Type amounts straight into the grid. “Still to spend” is filled in from what's left of each line's budget. Type your own figure there when you know a line will come in over or under.</p>`;
+}
+function costRows(list, j, withJob) {
+  return list.map(x => { const ln = j ? lineOf(j, x.lineId) : (job(x.jobId) && lineOf(job(x.jobId), x.lineId)); return `<tr data-cost="${x.id}"><td class="nowrap">${fmtDate(x.date)}</td>${withJob ? `<td>${esc(job(x.jobId)?.name || '')}</td>` : ''}<td>${x.type === 'labour' ? `<b>${esc(worker(x.workerId)?.name || x.who || 'Labour')}</b> <span class="muted small">${r2(x.hours)} h × ${money(x.rate)}${+x.burden ? ` + ${r2(x.burden)}%` : ''}</span>` : `<b>${esc(x.vendor || '')}</b>`}${x.desc ? `<div class="muted small">${esc(x.desc)}</div>` : ''}</td><td class="hide-s">${ln ? esc((ln.code ? ln.code + ' ' : '') + ln.desc) : '<span class="muted">—</span>'}</td><td class="hide-s">${CATN[x.cat] || ''}</td><td class="c">${x.fileId ? `<button class="ib" data-rcpt="${x.fileId}" title="Open receipt">📎</button>` : ''}</td><td class="r nowrap b">${money(costAmount(x))}</td></tr>`; }).join('');
+}
+function tabCosts(j) {
+  let list = costsOf(j.id); const q = UI.costQ.toLowerCase();
+  if (UI.costCat) list = list.filter(x => x.cat === UI.costCat); if (UI.costLine) list = list.filter(x => x.lineId === UI.costLine);
+  if (q) list = list.filter(x => [x.vendor, x.desc, worker(x.workerId)?.name].join(' ').toLowerCase().includes(q));
+  list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || 0) - (a.created || 0));
+  return `<div class="filterbar"><input type="search" id="cq" placeholder="Search vendor or description" value="${esc(UI.costQ)}"><select id="cfl"><option value="">All lines</option>${j.lines.map(l => `<option value="${l.id}" ${UI.costLine === l.id ? 'selected' : ''}>${esc((l.code ? l.code + ' ' : '') + l.desc)}</option>`).join('')}</select><select id="cfc"><option value="">All categories</option>${CATS.map(([k, n]) => `<option value="${k}" ${UI.costCat === k ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="grow"></span><button class="btn" onclick="exportCosts('${j.id}')">Export (CSV)</button><button class="btn" onclick="costModal(null,'${j.id}','labour')">+ Labour</button><button class="btn primary" onclick="costModal(null,'${j.id}')">+ Expense</button></div>
+  <div class="card flush scroll">${list.length ? `<table class="tbl costs"><thead><tr><th>Date</th><th>Vendor or worker</th><th class="hide-s">Line</th><th class="hide-s">Category</th><th></th><th class="r">Amount</th></tr></thead><tbody>${costRows(list, j)}</tbody><tfoot><tr><td colspan="2">${list.length} costs</td><td class="hide-s"></td><td class="hide-s"></td><td></td><td class="r">${money(sum(list, costAmount))}</td></tr></tfoot></table>` : '<p class="pad muted">No costs yet. Add receipts, bills from subs and suppliers, and hours worked.</p>'}</div>`;
+}
+function tabChanges(j, c) {
+  const list = cosOf(j.id).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  return `<div class="page-head"><p class="muted" style="margin:0">A change order adds to the contract price and, usually, to the budget. Only approved ones count.</p><button class="btn primary" onclick="coModal(null,'${j.id}')">+ Change order</button></div>
+  <div class="card flush scroll">${list.length ? `<table class="tbl"><thead><tr><th>No.</th><th>Date</th><th>Description</th><th>Status</th><th class="r">Price to client</th><th class="r">Added cost budget</th><th class="r">Margin</th></tr></thead><tbody>${list.map(x => `<tr data-co="${x.id}"><td>${esc(x.number)}</td><td class="nowrap">${fmtDate(x.date)}</td><td>${esc(x.desc)}${x.lineId && lineOf(j, x.lineId) ? `<div class="muted small">Budget to ${esc(lineOf(j, x.lineId).desc)}</div>` : ''}</td><td><span class="st co-${x.status}">${{ pending: 'Waiting', approved: 'Approved', rejected: 'Rejected' }[x.status]}</span></td><td class="r">${money(x.amount)}</td><td class="r">${money(x.cost)}</td><td class="r ${signCls(x.amount - x.cost)}">${x.amount ? pct((x.amount - x.cost) / x.amount, 1) : '—'}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4">Approved</td><td class="r">${money(c.coRev)}</td><td class="r">${money(c.coCost)}</td><td></td></tr></tfoot></table>` : '<p class="pad muted">No change orders.</p>'}</div>`;
+}
+function tabBilling(j, c) {
+  const list = billsOf(j.id).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  return `<div class="kpis three"><div class="kpi"><div class="kl">Earned to date</div><div class="kv">${money(c.earned)}</div><div class="ks">${pct(c.complete)} of ${money(c.revContract)}</div></div><div class="kpi"><div class="kl">Billed to date</div><div class="kv">${money(c.billed)}</div><div class="ks">${money(c.paid)} paid · ${money(c.retainHeld)} held back</div></div><div class="kpi"><div class="kl">${c.overUnder >= 0 ? 'Over-billed' : 'Under-billed'}</div><div class="kv ${signCls(-c.overUnder)}">${money(Math.abs(c.overUnder))}</div><div class="ks">${c.overUnder < -0.005 ? `You could bill up to ${money(-c.overUnder)} more for work done.` : c.overUnder > 0.005 ? 'Billed ahead of the work done.' : 'Billing matches work done.'}</div></div></div>
+  <div class="page-head"><h2 style="margin:0">Progress bills</h2><button class="btn primary" onclick="billModal(null,'${j.id}')">+ Record a bill</button></div>
+  <div class="card flush scroll">${list.length ? `<table class="tbl"><thead><tr><th>No.</th><th>Date</th><th>Description</th><th class="r">Amount</th><th class="r">Held back</th><th class="r">Paid</th><th class="r">Owing</th></tr></thead><tbody>${list.map(b => `<tr data-bill="${b.id}"><td>${esc(b.number)}</td><td class="nowrap">${fmtDate(b.date)}</td><td>${esc(b.desc)}</td><td class="r">${money(b.amount)}</td><td class="r">${money(b.retain)}</td><td class="r">${money(b.paid)}${b.paidDate ? `<div class="muted small">${fmtDate(b.paidDate)}</div>` : ''}</td><td class="r b">${money(b.amount - b.retain - b.paid)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">Total</td><td class="r">${money(c.billed)}</td><td class="r">${money(c.retainHeld)}</td><td class="r">${money(c.paid)}</td><td class="r">${money(c.owing)}</td></tr></tfoot></table>` : '<p class="pad muted">No bills recorded. Enter the progress bills or invoices you send the client, before tax, to track over and under billing.</p>'}</div>`;
+}
+
+/* ---------------- modals: cost, change order, bill ---------------- */
+function lineOptions(j, sel) { return `<option value="">No line</option>` + j.lines.map(l => `<option value="${l.id}" ${l.id === sel ? 'selected' : ''}>${esc((l.code ? l.code + ' ' : '') + l.desc)}</option>`).join(''); }
+function costModal(id, jid, type) {
+  if (!S.jobs.length) { toast('Start a job first'); return; }
+  const x = id ? S.costs.find(c => c.id === id) : { jobId: jid || (route().v === 'job' ? route().id : (S.jobs.find(j => j.status === 'active') || S.jobs[0]).id), type: type || 'expense', date: today(), vendor: '', desc: '', amount: '', cat: type === 'labour' ? 'lab' : 'mat', lineId: '', workerId: '', hours: '', rate: '', burden: S.settings.burden, fileId: null };
+  let j = job(x.jobId) || S.jobs[0]; let pendingFile = null;
+  const lab = () => $('#xf [name=type]:checked').value === 'labour';
+  modal(`<h2>${id ? 'Edit cost' : 'Add a cost'}</h2><form id="xf">
+    <div class="seg2"><label><input type="radio" name="type" value="expense" ${x.type !== 'labour' ? 'checked' : ''}><span>Expense or bill</span></label><label><input type="radio" name="type" value="labour" ${x.type === 'labour' ? 'checked' : ''}><span>Labour hours</span></label></div>
+    <div class="grid2"><label class="fl">Job<select name="jobId">${S.jobs.filter(y => y.status !== 'closed' || y.id === x.jobId).map(y => `<option value="${y.id}" ${y.id === j.id ? 'selected' : ''}>${esc(y.name)}</option>`).join('')}</select></label><label class="fl">Date<input type="date" name="date" value="${esc(x.date)}"></label></div>
+    <div class="grid2"><label class="fl">Budget line<select name="lineId">${lineOptions(j, x.lineId)}</select></label><label class="fl">Category<select name="cat">${CATS.map(([k, n]) => `<option value="${k}" ${x.cat === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <div id="x-exp"><div class="grid2"><label class="fl">Vendor or sub<input name="vendor" value="${esc(x.vendor)}" list="dl-vendor"></label><label class="fl">Amount <span class="muted small">(your cost, before recoverable tax)</span><input name="amount" inputmode="decimal" value="${x.amount === '' ? '' : r2(x.amount).toFixed(2)}" placeholder="0.00"></label></div>
+      <div class="files"><span id="rcpt-name" class="small">${x.fileId ? '📎 Receipt attached' : ''}</span><label class="btn sm">${x.fileId ? 'Replace receipt' : 'Attach receipt or photo'}<input type="file" id="rcpt" accept="image/*,application/pdf" hidden></label></div></div>
+    <div id="x-lab"><div class="grid2"><label class="fl">Worker<select name="workerId"><option value="">Choose…</option>${S.workers.map(w => `<option value="${w.id}" ${w.id === x.workerId ? 'selected' : ''}>${esc(w.name)}${w.trade ? ' · ' + esc(w.trade) : ''}</option>`).join('')}<option value="__new">+ New worker…</option></select></label><label class="fl">Hours<input name="hours" inputmode="decimal" value="${esc(x.hours)}"></label></div>
+      <div class="grid2"><label class="fl">Hourly rate<input name="rate" inputmode="decimal" value="${x.rate === '' ? '' : r2(x.rate).toFixed(2)}"></label><label class="fl">Burden % <span class="muted small">(payroll taxes, benefits, insurance)</span><input name="burden" inputmode="decimal" value="${esc(x.burden)}"></label></div>
+      <div class="calc" id="lab-total"></div></div>
+    <label class="fl">Description<input name="desc" value="${esc(x.desc)}" placeholder="What it was for"></label>
+    <datalist id="dl-vendor">${[...new Set(S.costs.map(c => c.vendor).filter(Boolean))].slice(0, 200).map(v => `<option value="${esc(v)}">`).join('')}</datalist>
+    <div class="dlg-btns">${id ? '<button type="button" class="btn danger-text" id="x-del">Delete</button>' : '<label class="check small"><input type="checkbox" id="x-again"> Add another after this</label>'}<span class="grow"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`, (d, close) => {
+    const f = $('#xf', d);
+    const sync = () => { const L = lab(); $('#x-exp', d).hidden = L; $('#x-lab', d).hidden = !L; if (L) { const t = r2(num(f.hours.value) * num(f.rate.value) * (1 + num(f.burden.value) / 100)); $('#lab-total', d).innerHTML = `Cost: <b>${money(t)}</b> <span class="muted small">${r2(num(f.hours.value))} h × ${money(num(f.rate.value))} + ${r2(num(f.burden.value))}% burden</span>`; } };
+    $$('[name=type]', d).forEach(r => r.onchange = () => { if (lab() && f.cat.value === 'mat') f.cat.value = 'lab'; if (!lab() && f.cat.value === 'lab') f.cat.value = 'mat'; sync(); });
+    f.jobId.onchange = () => { j = job(f.jobId.value); f.lineId.innerHTML = lineOptions(j, ''); };
+    f.workerId.onchange = () => { if (f.workerId.value === '__new') { const nm = prompt('Worker name'); if (nm && nm.trim()) { const w = { id: uid(), name: nm.trim(), trade: '', rate: 0, burden: S.settings.burden }; S.workers.push(w); save(); f.workerId.insertAdjacentHTML('afterbegin', `<option value="${w.id}">${esc(w.name)}</option>`); f.workerId.value = w.id; } else f.workerId.value = ''; } const w = worker(f.workerId.value); if (w) { if (w.rate) f.rate.value = r2(w.rate).toFixed(2); f.burden.value = w.burden ?? S.settings.burden; } sync(); };
+    ['hours', 'rate', 'burden'].forEach(k => f[k].oninput = sync); sync();
+    $('#rcpt', d).onchange = e => { pendingFile = e.target.files[0]; if (pendingFile) $('#rcpt-name', d).textContent = '📎 ' + pendingFile.name; };
+    if (id) $('#x-del', d).onclick = async () => { close(); if (await confirmBox('Delete this cost?')) { x.fileId && Store.delFile(x.fileId); S.costs = S.costs.filter(c => c !== x); commit(); } };
+    f.onsubmit = async e => { e.preventDefault(); const v = Object.fromEntries(new FormData(f)); const L = v.type === 'labour';
+      if (L && !(num(v.hours) > 0)) { toast('Enter the hours'); f.hours.focus(); return; }
+      if (!L && !num(v.amount)) { toast('Enter the amount'); f.amount.focus(); return; }
+      const obj = id ? x : { id: uid(), created: Date.now(), fileId: null };
+      Object.assign(obj, { jobId: v.jobId, type: v.type, date: v.date || today(), lineId: v.lineId, cat: v.cat, desc: v.desc.trim() });
+      if (L) Object.assign(obj, { workerId: v.workerId === '__new' ? '' : v.workerId, hours: r2(num(v.hours)), rate: r2(num(v.rate)), burden: r2(num(v.burden)), vendor: '', amount: 0 });
+      else Object.assign(obj, { vendor: v.vendor.trim(), amount: r2(num(v.amount)) });
+      if (pendingFile) { if (pendingFile.size > 25e6) toast('That receipt is over 25 MB and was not attached'); else { const fid = uid(); if (await Store.putFile({ id: fid, name: pendingFile.name, type: pendingFile.type, size: pendingFile.size, blob: pendingFile })) { if (obj.fileId) Store.delFile(obj.fileId); obj.fileId = fid; } } }
+      if (!id) S.costs.push(obj);
+      const again = !id && $('#x-again', d).checked; close(); commit(); toast(`${money(costAmount(obj))} added to ${job(obj.jobId).name}`);
+      if (again) costModal(null, obj.jobId, obj.type); };
+  });
+}
+function coModal(id, jid) {
+  const j = job(jid || S.cos.find(c => c.id === id).jobId);
+  const x = id ? S.cos.find(c => c.id === id) : { number: 'CO-' + (cosOf(j.id).length + 1), date: today(), desc: '', amount: '', cost: '', status: 'pending', lineId: '' };
+  modal(`<h2>${id ? 'Change order' : 'New change order'}</h2><form id="cof">
+    <div class="grid3"><label class="fl">Number<input name="number" value="${esc(x.number)}"></label><label class="fl">Date<input type="date" name="date" value="${esc(x.date)}"></label><label class="fl">Status<select name="status">${[['pending', 'Waiting for approval'], ['approved', 'Approved'], ['rejected', 'Rejected']].map(([k, n]) => `<option value="${k}" ${x.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <label class="fl">What changed<input name="desc" required value="${esc(x.desc)}"></label>
+    <div class="grid2"><label class="fl">Price to the client<input name="amount" inputmode="decimal" value="${x.amount === '' ? '' : r2(x.amount).toFixed(2)}" placeholder="0.00"></label><label class="fl">Your extra cost (adds to budget)<input name="cost" inputmode="decimal" value="${x.cost === '' ? '' : r2(x.cost).toFixed(2)}" placeholder="0.00"></label></div>
+    <label class="fl">Add the cost budget to line<select name="lineId">${lineOptions(j, x.lineId)}</select></label><div class="calc" id="co-m"></div>
+    <div class="dlg-btns">${id ? '<button type="button" class="btn danger-text" id="co-del">Delete</button>' : ''}<span class="grow"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`, (d, close) => {
+    const f = $('#cof', d), m = () => { const a = num(f.amount.value), c = num(f.cost.value); $('#co-m', d).innerHTML = a || c ? `Profit on this change: <b class="${signCls(a - c)}">${money(a - c)}</b>${a ? ` (${pct((a - c) / a, 1)})` : ''}` : ''; }; f.amount.oninput = m; f.cost.oninput = m; m();
+    if (id) $('#co-del', d).onclick = async () => { close(); if (await confirmBox(`Delete change order ${esc(x.number)}?`)) { S.cos = S.cos.filter(c => c !== x); commit(); } };
+    f.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(f)); const obj = id ? x : { id: uid(), jobId: j.id }; Object.assign(obj, v, { amount: r2(num(v.amount)), cost: r2(num(v.cost)), desc: v.desc.trim() }); if (!id) S.cos.push(obj); close(); commit(); };
+  });
+}
+function billModal(id, jid) {
+  const j = job(jid || S.bills.find(b => b.id === id).jobId), c = calc(j);
+  const x = id ? S.bills.find(b => b.id === id) : { number: (j.number ? j.number + '-' : '') + (billsOf(j.id).length + 1), date: today(), desc: 'Progress bill ' + (billsOf(j.id).length + 1), amount: '', retain: '', paid: '', paidDate: '' };
+  const suggest = Math.max(0, r2(c.earned - c.billed));
+  modal(`<h2>${id ? 'Bill' : 'Record a bill'}</h2><form id="bf">
+    <div class="grid3"><label class="fl">Number<input name="number" value="${esc(x.number)}"></label><label class="fl">Date<input type="date" name="date" value="${esc(x.date)}"></label><label class="fl">Description<input name="desc" value="${esc(x.desc)}"></label></div>
+    <div class="grid2"><label class="fl">Amount billed <span class="muted small">(before tax)</span><input name="amount" inputmode="decimal" value="${x.amount === '' ? '' : r2(x.amount).toFixed(2)}" placeholder="0.00"></label><label class="fl">Held back <span class="muted small">(${r2(j.retain || 0)}%)</span><input name="retain" inputmode="decimal" value="${x.retain === '' ? '' : r2(x.retain).toFixed(2)}" placeholder="auto"></label></div>
+    ${!id && suggest > 0 ? `<p class="small muted">Work done but not yet billed: <button type="button" class="link" id="b-sug">${money(suggest)}</button></p>` : ''}
+    <div class="grid2"><label class="fl">Paid so far<input name="paid" inputmode="decimal" value="${x.paid === '' ? '' : r2(x.paid).toFixed(2)}" placeholder="0.00"></label><label class="fl">Date paid<input type="date" name="paidDate" value="${esc(x.paidDate)}"></label></div>
+    <div class="dlg-btns">${id ? '<button type="button" class="btn danger-text" id="b-del">Delete</button>' : ''}<span class="grow"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`, (d, close) => {
+    const f = $('#bf', d); const s = $('#b-sug', d); if (s) s.onclick = () => { f.amount.value = suggest.toFixed(2); };
+    if (id) $('#b-del', d).onclick = async () => { close(); if (await confirmBox(`Delete bill ${esc(x.number)}?`)) { S.bills = S.bills.filter(b => b !== x); commit(); } };
+    f.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(f)); const amt = r2(num(v.amount)); const obj = id ? x : { id: uid(), jobId: j.id };
+      Object.assign(obj, v, { amount: amt, retain: v.retain.trim() === '' ? r2(amt * (+j.retain || 0) / 100) : r2(num(v.retain)), paid: r2(num(v.paid)) }); if (!id) S.bills.push(obj); close(); commit(); };
+  });
+}
+
+/* ---------------- WIP report ---------------- */
+function wipRows() { return S.jobs.filter(j => j.status === 'active' || j.status === 'done').map(j => ({ j, c: calc(j) })); }
+function viewWip() {
+  const rows = wipRows(), T = k => sum(rows, r => r.c[k]);
+  const over = sum(rows, r => Math.max(0, r.c.overUnder)), under = sum(rows, r => Math.max(0, -r.c.overUnder));
+  return `<div class="page-head"><div><h1>Work in progress</h1><p class="muted" style="margin:4px 0 0">Jobs in progress and finished but not closed, as of ${fmtDate(today())}. Percent complete is cost to date over projected final cost, unless set on the job.</p></div><div class="actions"><button class="btn" onclick="exportWip()">Export (CSV)</button><button class="btn" onclick="printWip()">Print</button></div></div>
+  <div class="card flush scroll">${rows.length ? wipTable(rows, T, over, under) : '<p class="pad muted">No jobs in progress.</p>'}</div>
+  <div class="card"><h2>Reading this report</h2><ul class="muted small explain"><li><b>Earned revenue</b> is the contract times the percent complete: what you've earned for the work done so far.</li><li><b>Over-billed</b> means you've billed more than you've earned. That money is owed back in work, so it's a liability, not profit.</li><li><b>Under-billed</b> means you've done work you haven't billed yet. Bill it.</li><li><b>Projected profit</b> uses each line's “still to spend” estimate. Keep those current and this report stays honest.</li></ul></div>`;
+}
+function wipTable(rows, T, over, under) {
+  return `<table class="tbl wip"><thead><tr><th>Job</th><th class="r">Contract</th><th class="r">Projected cost</th><th class="r">Projected profit</th><th class="r">Cost to date</th><th class="r">% complete</th><th class="r">Earned revenue</th><th class="r">Billed to date</th><th class="r">Over-billed</th><th class="r">Under-billed</th><th class="r">Profit to date</th></tr></thead><tbody>
+  ${rows.map(({ j, c }) => `<tr data-href="#/job/${j.id}"><td><b>${esc(j.name)}</b><div class="muted small">${esc(j.number || '')}</div></td><td class="r">${money(c.revContract)}</td><td class="r">${money(c.projectedCost)}</td><td class="r ${signCls(c.profit)}">${money(c.profit)}<div class="small">${pct(c.margin, 1)}</div></td><td class="r">${money(c.actual)}</td><td class="r">${pct(c.complete, 1)}</td><td class="r">${money(c.earned)}</td><td class="r">${money(c.billed)}</td><td class="r">${c.overUnder > 0.005 ? money(c.overUnder) : ''}</td><td class="r">${c.overUnder < -0.005 ? money(-c.overUnder) : ''}</td><td class="r ${signCls(c.profitToDate)}">${money(c.profitToDate)}</td></tr>`).join('')}</tbody>
+  <tfoot><tr><td>Total</td><td class="r">${money(T('revContract'))}</td><td class="r">${money(T('projectedCost'))}</td><td class="r">${money(T('profit'))}</td><td class="r">${money(T('actual'))}</td><td></td><td class="r">${money(T('earned'))}</td><td class="r">${money(T('billed'))}</td><td class="r">${money(over)}</td><td class="r">${money(under)}</td><td class="r">${money(T('profitToDate'))}</td></tr></tfoot></table>`;
+}
+
+/* ---------------- workers ---------------- */
+function viewWorkers() {
+  return `<div class="page-head"><h1>Workers and rates</h1><div class="actions"><button class="btn primary" onclick="workerModal()">Add a worker</button></div></div>
+  <p class="muted">Labour cost on a job is hours × hourly rate, plus the burden percentage for payroll taxes, benefits and insurance. Set the default burden in Settings.</p>
+  <div class="card flush scroll">${S.workers.length ? `<table class="tbl"><thead><tr><th>Name</th><th>Trade</th><th class="r">Rate</th><th class="r">Burden</th><th class="r">Loaded rate</th><th class="r">Hours logged</th></tr></thead><tbody>${S.workers.map(w => { const hrs = sum(S.costs.filter(c => c.workerId === w.id), c => c.hours); return `<tr data-worker="${w.id}"><td><b>${esc(w.name)}</b></td><td>${esc(w.trade)}</td><td class="r">${money(w.rate)}</td><td class="r">${r2(w.burden)}%</td><td class="r b">${money(w.rate * (1 + (+w.burden || 0) / 100))}</td><td class="r">${hrs}</td></tr>`; }).join('')}</tbody></table>` : '<p class="pad muted">No workers yet.</p>'}</div>`;
+}
+function workerModal(id) {
+  const w = id ? worker(id) : { name: '', trade: '', rate: '', burden: S.settings.burden };
+  modal(`<h2>${id ? 'Edit worker' : 'Add a worker'}</h2><form id="wf"><div class="grid2"><label class="fl">Name<input name="name" required value="${esc(w.name)}"></label><label class="fl">Trade or role<input name="trade" value="${esc(w.trade)}"></label></div>
+    <div class="grid2"><label class="fl">Hourly rate<input name="rate" inputmode="decimal" value="${w.rate === '' ? '' : r2(w.rate).toFixed(2)}"></label><label class="fl">Burden %<input name="burden" inputmode="decimal" value="${esc(w.burden)}"></label></div>
+    <p class="muted small">Changing a rate doesn't change hours already logged.</p>
+    <div class="dlg-btns">${id ? '<button type="button" class="btn danger-text" id="w-del">Delete</button>' : ''}<span class="grow"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`, (d, close) => {
+    if (id) $('#w-del', d).onclick = async () => { close(); if (await confirmBox(`Delete ${esc(w.name)}? Hours already logged keep their cost.`)) { S.costs.filter(c => c.workerId === id).forEach(c => { c.who = w.name; c.workerId = ''; }); S.workers = S.workers.filter(x => x !== w); commit(); } };
+    $('#wf', d).onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); const obj = id ? w : { id: uid() }; Object.assign(obj, { name: v.name.trim(), trade: v.trade.trim(), rate: r2(num(v.rate)), burden: r2(num(v.burden)) }); if (!id) S.workers.push(obj); close(); commit(); };
+  });
+}
+
+/* ---------------- settings ---------------- */
+function viewSettings() {
+  const s = S.settings; const curs = ['CAD', 'USD', 'GBP', 'EUR', 'AUD', 'NZD'];
+  return `<div class="page-head"><h1>Settings</h1></div>
+  <div class="card"><div class="grid2"><label class="fl">Company name <span class="muted small">(on printed reports)</span><input id="s-company" value="${esc(s.company)}"></label><label class="fl">Currency<select id="s-currency">${curs.concat(curs.includes(s.currency) ? [] : [s.currency]).map(c => `<option ${c === s.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>
+  <div class="grid2"><label class="fl">Default labour burden %<input id="s-burden" inputmode="decimal" value="${esc(s.burden)}"></label><label class="fl">Default holdback / retainage %<input id="s-retain" inputmode="decimal" value="${esc(s.retain)}"></label></div></div>
+  <div class="card"><h2>Back up and move</h2><p class="muted">Everything is stored in this browser only. Download a backup now and then, and to move to another computer. Backups include receipts.</p>
+  <div class="actions"><button class="btn primary" onclick="backup()">Download backup</button><label class="btn">Restore from backup<input type="file" id="restore" accept=".json,application/json" hidden></label><button class="btn" onclick="exportCosts()">All costs (CSV)</button><button class="btn" onclick="exportWip()">WIP report (CSV)</button></div></div>
+  <div class="card"><h2>Sample data</h2>${S.jobs.some(j => j.sample) ? '<button class="btn danger-text" onclick="clearSample()">Remove sample jobs</button>' : '<button class="btn" onclick="loadSample()">Add sample jobs</button>'}</div>
+  <div class="card"><h2>Start over</h2><button class="btn danger-text" onclick="wipe()">Delete everything</button></div>`;
+}
+
+/* ---------------- exports and printing ---------------- */
+function exportCosts(jid) {
+  const rows = [['Date', 'Job', 'Job number', 'Line code', 'Line', 'Category', 'Type', 'Vendor or worker', 'Description', 'Hours', 'Rate', 'Burden %', 'Amount']];
+  for (const c of S.costs.filter(c => !jid || c.jobId === jid).sort((a, b) => (a.date || '').localeCompare(b.date || ''))) { const j = job(c.jobId); if (!j) continue; const l = lineOf(j, c.lineId); rows.push([c.date, j.name, j.number, l ? l.code : '', l ? l.desc : '', CATN[c.cat], c.type === 'labour' ? 'Labour' : 'Expense', c.type === 'labour' ? (worker(c.workerId)?.name || c.who || '') : c.vendor, c.desc, c.type === 'labour' ? c.hours : '', c.type === 'labour' ? c.rate : '', c.type === 'labour' ? c.burden : '', costAmount(c).toFixed(2)]); }
+  download(`${jid ? fileBase(job(jid).name) + ' costs' : 'All job costs'} ${today()}.csv`, toCSV(rows), 'text/csv');
+}
+function exportWip() {
+  const rows = [['Job', 'Job number', 'Client', 'Status', 'Contract', 'Approved changes', 'Projected cost', 'Projected profit', 'Margin %', 'Cost to date', 'Percent complete', 'Earned revenue', 'Billed to date', 'Over-billed', 'Under-billed', 'Held back', 'Paid', 'Profit to date']];
+  for (const { j, c } of wipRows()) rows.push([j.name, j.number, j.client, STATUS[j.status], c.contract.toFixed(2), c.coRev.toFixed(2), c.projectedCost.toFixed(2), c.profit.toFixed(2), (c.margin * 100).toFixed(1), c.actual.toFixed(2), (c.complete * 100).toFixed(1), c.earned.toFixed(2), c.billed.toFixed(2), Math.max(0, c.overUnder).toFixed(2), Math.max(0, -c.overUnder).toFixed(2), c.retainHeld.toFixed(2), c.paid.toFixed(2), c.profitToDate.toFixed(2)]);
+  download(`WIP report ${today()}.csv`, toCSV(rows), 'text/csv');
+}
+const printHead = title => `<div class="ph"><div><div class="pco">${esc(S.settings.company)}</div><h1>${title}</h1></div><div class="pc">Printed ${fmtDate(today())}</div></div>`;
+function printJob(id) {
+  const j = job(id), c = calc(j), costs = costsOf(id).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  $('#print-root').innerHTML = `<section class="ps">${printHead('Job cost report: ' + esc(j.name))}<p>${esc([j.number, j.client, j.address].filter(Boolean).join(' · '))} · ${STATUS[j.status]}</p>${kpis(c)}
+    <h2>Budget against cost</h2><table class="pt"><thead><tr><th>Code</th><th>Line</th><th class="r">Budget</th><th class="r">Spent</th><th class="r">Still to spend</th><th class="r">Projected</th><th class="r">Variance</th></tr></thead><tbody>${c.lines.map(x => `<tr><td>${esc(x.l.code)}</td><td>${esc(x.l.desc)}</td><td class="r">${money(x.budget)}</td><td class="r">${money(x.actual)}</td><td class="r">${money(x.etc)}</td><td class="r">${money(x.projected)}</td><td class="r">${money(x.variance)}</td></tr>`).join('')}</tbody><tfoot><tr><td></td><td>Total</td><td class="r">${money(c.budget)}</td><td class="r">${money(c.actual)}</td><td class="r">${money(c.etc)}</td><td class="r">${money(c.projectedCost)}</td><td class="r">${money(c.budget - c.projectedCost)}</td></tr></tfoot></table>
+    ${cosOf(id).length ? `<h2>Change orders</h2><table class="pt"><thead><tr><th>No.</th><th>Date</th><th>Description</th><th>Status</th><th class="r">Price</th><th class="r">Cost</th></tr></thead><tbody>${cosOf(id).map(x => `<tr><td>${esc(x.number)}</td><td>${fmtDate(x.date)}</td><td>${esc(x.desc)}</td><td>${x.status}</td><td class="r">${money(x.amount)}</td><td class="r">${money(x.cost)}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${billsOf(id).length ? `<h2>Billing</h2><table class="pt"><thead><tr><th>No.</th><th>Date</th><th class="r">Amount</th><th class="r">Held back</th><th class="r">Paid</th></tr></thead><tbody>${billsOf(id).map(b => `<tr><td>${esc(b.number)}</td><td>${fmtDate(b.date)}</td><td class="r">${money(b.amount)}</td><td class="r">${money(b.retain)}</td><td class="r">${money(b.paid)}</td></tr>`).join('')}</tbody></table>` : ''}
+    <h2>Costs</h2><table class="pt"><thead><tr><th>Date</th><th>Vendor or worker</th><th>Line</th><th>Category</th><th class="r">Amount</th></tr></thead><tbody>${costs.map(x => { const l = lineOf(j, x.lineId); return `<tr><td class="nowrap">${fmtDate(x.date)}</td><td>${esc(x.type === 'labour' ? `${worker(x.workerId)?.name || x.who || 'Labour'} (${r2(x.hours)} h)` : x.vendor)}${x.desc ? ' · ' + esc(x.desc) : ''}</td><td>${l ? esc(l.desc) : ''}</td><td>${CATN[x.cat] || ''}</td><td class="r">${money(costAmount(x))}</td></tr>`; }).join('')}</tbody></table></section>`;
+  window.print();
+}
+function printWip() { const rows = wipRows(), T = k => sum(rows, r => r.c[k]); $('#print-root').innerHTML = `<section class="ps land"><style>@page{size:landscape}</style>${printHead('Work in progress')}${wipTable(rows, T, sum(rows, r => Math.max(0, r.c.overUnder)), sum(rows, r => Math.max(0, -r.c.overUnder)))}</section>`; window.print(); }
+const blobToB64 = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(b); });
+async function backup() { const out = []; for (const f of await Store.allFiles()) out.push({ id: f.id, name: f.name, type: f.type, size: f.size, b64: await blobToB64(f.blob) }); download(`Job costing backup ${today()}.json`, JSON.stringify({ app: 'job-costing', version: 1, saved: new Date().toISOString(), state: S, files: out }), 'application/json'); }
+async function restore(file) {
+  let j; try { j = JSON.parse(await file.text()); } catch (e) { toast("That file isn't a backup from this app"); return; }
+  if (j.app !== 'job-costing' || !j.state) { toast("That file isn't a backup from this app"); return; }
+  if (!(await confirmBox(`Replace everything here with the backup? It has ${j.state.jobs.length} jobs and ${j.state.costs.length} costs.`, 'Replace'))) return;
+  for (const f of await Store.allFiles()) await Store.delFile(f.id);
+  for (const f of j.files || []) { const bin = atob(f.b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); await Store.putFile({ id: f.id, name: f.name, type: f.type, size: f.size, blob: new Blob([u], { type: f.type }) }); }
+  S = migrate(j.state); NF = null; await persistNow(); render(); toast('Backup restored');
+}
+async function wipe() { if (!(await confirmBox('Delete all jobs, costs, change orders, bills, workers and receipts from this browser?', 'Delete everything'))) return; for (const f of await Store.allFiles()) await Store.delFile(f.id); S = defaultState(); NF = null; commit(); go('jobs'); }
+
+/* ---------------- sample data ---------------- */
+function loadSample() {
+  const w1 = { id: uid(), name: 'Sam Rivera', trade: 'Lead carpenter', rate: 38, burden: S.settings.burden, sample: true }, w2 = { id: uid(), name: 'Jordan Blake', trade: 'Apprentice', rate: 24, burden: S.settings.burden, sample: true };
+  S.workers.push(w1, w2);
+  const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return ymd(x); };
+  const mkJob = (name, number, client, contract, status, start, budgets) => { const j = { id: uid(), name, number, client, address: '', status, start, end: '', contract, retain: S.settings.retain, notes: '', created: Date.now(), sample: true, lines: STARTER.filter(([code]) => budgets[code]).map(([code, desc]) => ({ id: uid(), code, desc, b: { ...blankB(), ...budgets[code] } })) }; S.jobs.push(j); return j; };
+  const k = mkJob('Kitchen renovation, 14 Elm Street', 'J-1041', 'Patel family', 58500, 'active', d(-38), { '01': { oth: 1800 }, '02': { lab: 1600, eqp: 900 }, '04': { sub: 4800 }, '05': { sub: 5200 }, '07': { lab: 2400, mat: 1900 }, '08': { lab: 1800, mat: 3600 }, '09': { lab: 4200, mat: 14800 }, '10': { lab: 2100, mat: 650 }, '11': { lab: 600 } });
+  const b = mkJob('Basement suite, 220 Lakeview Road', 'J-1043', 'M. Okonkwo', 96000, 'active', d(-12), { '01': { oth: 3200 }, '03': { lab: 6200, mat: 5400 }, '04': { sub: 11800 }, '05': { sub: 9600 }, '06': { sub: 7400 }, '07': { lab: 5200, mat: 4800 }, '08': { lab: 2600, mat: 4900 }, '10': { lab: 3600, mat: 1100 }, '11': { lab: 900 } });
+  const L = (j, code) => j.lines.find(l => l.code === code).id;
+  const exp = (j, days, code, cat, vendor, amount, desc = '') => S.costs.push({ id: uid(), jobId: j.id, type: 'expense', date: d(days), lineId: L(j, code), cat, vendor, amount, desc, fileId: null, created: Date.now(), sample: true });
+  const lab = (j, days, code, w, hours, desc = '') => S.costs.push({ id: uid(), jobId: j.id, type: 'labour', date: d(days), lineId: L(j, code), cat: 'lab', workerId: w.id, hours, rate: w.rate, burden: w.burden, desc, fileId: null, created: Date.now(), sample: true });
+  exp(k, -37, '01', 'oth', 'City building department', 1640, 'Building permit'); lab(k, -35, '02', w1, 16, 'Demo'); lab(k, -35, '02', w2, 16, 'Demo'); exp(k, -34, '02', 'eqp', 'Haul-Away Bins', 865, '20-yard bin');
+  exp(k, -28, '04', 'sub', 'Clearwater Plumbing', 2600, 'Rough-in, 50%'); exp(k, -27, '05', 'sub', 'Brightline Electric', 3100, 'Rough-in'); lab(k, -22, '07', w1, 24, 'Insulation and board'); lab(k, -22, '07', w2, 24); exp(k, -23, '07', 'mat', 'Home Depot', 1985.4, 'Drywall, insulation, mud');
+  exp(k, -14, '09', 'mat', 'Northern Cabinet Co.', 13200, 'Cabinets, deposit and balance'); lab(k, -9, '09', w1, 40, 'Install cabinets'); lab(k, -9, '09', w2, 32); exp(k, -6, '08', 'mat', 'Tile Town', 3940.75, 'Porcelain tile and setting materials'); lab(k, -4, '08', w1, 22, 'Tile floor');
+  exp(b, -11, '01', 'oth', 'City building department', 2850, 'Permit and inspections'); lab(b, -9, '03', w1, 30, 'Framing'); lab(b, -9, '03', w2, 30); exp(b, -10, '03', 'mat', 'Timber Mart', 3120.6, 'Lumber package'); exp(b, -4, '04', 'sub', 'Clearwater Plumbing', 4200, 'Rough-in, first draw');
+  S.cos.push({ id: uid(), jobId: k.id, number: 'CO-1', date: d(-20), desc: 'Move sink to island, extra plumbing and electrical', amount: 3400, cost: 2350, status: 'approved', lineId: L(k, '04'), sample: true });
+  S.cos.push({ id: uid(), jobId: k.id, number: 'CO-2', date: d(-3), desc: 'Upgrade to quartz backsplash', amount: 2100, cost: 1450, status: 'pending', lineId: L(k, '09'), sample: true });
+  const bill = (j, days, n, amt, paid) => S.bills.push({ id: uid(), jobId: j.id, number: j.number + '-' + n, date: d(days), desc: 'Progress bill ' + n, amount: amt, retain: r2(amt * j.retain / 100), paid, paidDate: paid ? d(days + 12) : '', sample: true });
+  bill(k, -30, 1, 14600, 13140); bill(k, -10, 2, 21900, 0); bill(b, -5, 1, 9600, 0);
+  commit(); toast('Sample jobs added. Remove them any time in Settings.');
+}
+function clearSample() { const ids = new Set(S.jobs.filter(j => j.sample).map(j => j.id)); S.jobs = S.jobs.filter(j => !j.sample); for (const k of ['costs', 'cos', 'bills']) S[k] = S[k].filter(x => !ids.has(x.jobId)); S.workers = S.workers.filter(w => !w.sample || S.costs.some(c => c.workerId === w.id)); commit(); toast('Sample jobs removed'); }
+
+/* ---------------- events ---------------- */
+function bindMain() {
+  const main = $('#main');
+  main.addEventListener('click', async e => {
+    const r = route();
+    const sh = e.target.closest('[data-show]'); if (sh) { UI.show = sh.dataset.show; render(); return; }
+    const rc = e.target.closest('[data-rcpt]'); if (rc) { e.stopPropagation(); const f = await Store.getFile(rc.dataset.rcpt); if (f) download(f.name, f.blob); else toast('Receipt not found'); return; }
+    const tr = e.target.closest('tr[data-href]'); if (tr && !e.target.closest('a,button,input')) { location.hash = tr.dataset.href; return; }
+    const ct = e.target.closest('tr[data-cost]'); if (ct) { costModal(ct.dataset.cost); return; }
+    const co = e.target.closest('tr[data-co]'); if (co) { coModal(co.dataset.co); return; }
+    const bl = e.target.closest('tr[data-bill]'); if (bl) { billModal(bl.dataset.bill); return; }
+    const wk = e.target.closest('tr[data-worker]'); if (wk) { workerModal(wk.dataset.worker); return; }
+    if (r.v === 'job') { const j = job(r.id);
+      if (e.target.id === 'addline') { const last = j.lines[j.lines.length - 1]; j.lines.push({ id: uid(), code: last ? String((parseInt(last.code) || j.lines.length) + 1).padStart(2, '0') : '01', desc: '', b: blankB() }); commit(); setTimeout(() => { const ins = $$('tr[data-line] .desc'); ins[ins.length - 1].focus(); }, 20); return; }
+      const up = e.target.closest('[data-lup]'); if (up) { const i = +up.dataset.lup; [j.lines[i - 1], j.lines[i]] = [j.lines[i], j.lines[i - 1]]; commit(); return; }
+      const dl = e.target.closest('[data-ldel]'); if (dl) { const l = lineOf(j, dl.dataset.ldel); const n = S.costs.filter(c => c.lineId === l.id).length; if (await confirmBox(`Delete the line “${esc(l.desc || l.code)}”?${n ? ` Its ${n} costs stay on the job, marked as not assigned to a line.` : ''}`)) { j.lines = j.lines.filter(x => x !== l); commit(); } return; }
+      if (e.target.id === 'pct-auto') { j.pctOverride = null; commit(); return; } }
+  });
+  main.addEventListener('change', e => {
+    const t = e.target, r = route(), id = t.id;
+    if (id.startsWith('s-')) { const k = id.slice(2); S.settings[k] = k === 'burden' || k === 'retain' ? num(t.value) : t.value; if (k === 'currency') { NF = null; commit(); } else save(); return; }
+    if (id === 'restore') { const f = t.files[0]; if (f) restore(f); t.value = ''; return; }
+    if (id === 'cfl') { UI.costLine = t.value; render(); return; } if (id === 'cfc') { UI.costCat = t.value; render(); return; }
+    if (r.v === 'job') { const j = job(r.id);
+      if (id === 'pct-over') { const v = t.value.trim(); j.pctOverride = v === '' ? null : Math.min(100, Math.max(0, num(v))); commit(); return; }
+      const row = t.closest('tr[data-line]'); if (row && t.dataset.f) { const l = lineOf(j, row.dataset.line), f = t.dataset.f;
+        if (f.startsWith('b.')) { l.b[f.slice(2)] = r2(num(t.value)); } else if (f === 'etc') l.etc = t.value.trim() === '' ? null : r2(num(t.value)); else l[f] = t.value.trim();
+        save(); refreshBudget(); } }
+  });
+  main.addEventListener('input', e => { if (e.target.id === 'cq') { UI.costQ = e.target.value; const pos = e.target.selectionStart; render(); const i = $('#cq'); i.focus(); i.setSelectionRange(pos, pos); } });
+  main.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.budget input.in')) { e.preventDefault(); const ins = $$('.budget input.in'), i = ins.indexOf(e.target), cols = ins.length / Math.max(1, $$('tr[data-line]').length); const nx = ins[i + cols]; if (nx) { nx.focus(); nx.select(); } else e.target.blur(); } });
+}
+function refreshBudget() { // update totals in place so typing and tabbing through the grid isn't interrupted
+  const j = job(route().id), tmp = document.createElement('div'); tmp.innerHTML = tabBudget(j, calc(j));
+  const o = $$('.budget td'), n = $$('.budget td', tmp); if (o.length !== n.length) { render(); return; }
+  o.forEach((td, i) => { const inp = td.querySelector('input'); if (!inp) td.innerHTML = n[i].innerHTML; else { const ni = n[i].querySelector('input'); inp.placeholder = ni.placeholder; if (inp !== document.activeElement) inp.value = ni.value; } });
+  const bs = $('.bsum'), nb = $('.bsum', tmp); if (bs && nb) bs.innerHTML = nb.innerHTML;
+}
+async function boot() {
+  await Store.open(); S = migrate(await Store.get());
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
+  try { bc = new BroadcastChannel('job-costing'); bc.onmessage = async () => { S = migrate(await Store.get()); NF = null; if (!$('#modal').classList.contains('show') && !$('#main').contains(document.activeElement)) render(); }; } catch (e) { }
+  window.addEventListener('hashchange', render);
+  window.addEventListener('pagehide', () => { if (saveT) persistNow(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) persistNow(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.cancel) { modal.cancel(); return; } if (e.target.closest('input,select,textarea') || $('#modal').classList.contains('show')) return; if (e.key === 'c' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); costModal(); } });
+  bindMain();
+  if (!Store.db) toast('This browser blocks its database, so a simpler store is used and receipts last only until you close the tab.', 6000);
+  render();
+}
+boot();
+</script>
+</body>
+</html>
